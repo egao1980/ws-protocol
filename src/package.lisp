@@ -14,6 +14,7 @@
            #:ws-compression-not-available-requested
            #:ws-compression-not-available-negotiated
            #:ws-error-message
+           #:ws-error-cause
            ;; types
            #:ws-backend
            #:ws-backend-p
