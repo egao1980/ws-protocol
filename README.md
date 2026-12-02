@@ -4,7 +4,7 @@ MIT WebSocket protocol for [cl-stack](https://github.com/egao1980/cl-stack) (RFC
 
 Brief: [`docs/capabilities/ws-protocol.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ws-protocol.md) · Tracks `#34` / `#35`.
 
-**0.4.2** — `:compression :deflate` (RFC 7692 permessage-deflate negotiation knobs). **0.4.0** — `ws:accept` / `ws:make-server` / `start-ws-server` (H1 Upgrade **or** H2 Extended CONNECT via `:transport :http/2`). `extended-connect-request-p` for Clack env.
+**0.5.0** — `ws-error` cause slot (see [Error causes](#error-causes-050)). **0.4.2** — `:compression :deflate` (RFC 7692 permessage-deflate negotiation knobs). **0.4.0** — `ws:accept` / `ws:make-server` / `start-ws-server` (H1 Upgrade **or** H2 Extended CONNECT via `:transport :http/2`). `extended-connect-request-p` for Clack env.
 
 ## Systems
 
@@ -24,6 +24,16 @@ H1 Upgrade: [`ws-backend-websocket-driver`](https://github.com/egao1980/ws-backe
 ```
 
 Local echo demo: `ros -l scripts/demo.lisp` in the backend repo. Recipes: [cl-stack websocket cookbook](https://github.com/egao1980/cl-stack/blob/main/docs/cookbooks/websocket.md).
+
+## Error causes (0.5.0)
+
+Every `ws-error` has a `cause` slot (`:cause` initarg, `ws-error-cause` reader, default NIL): the backend condition it translates (an io-socket timeout, a usocket or cl+ssl error). When set, the report ends in ` (cause: …)` unless it already shows it. Backends signal the protocol classes (`ws-timeout-error`, `ws-connection-error`, `ws-handshake-error`, …) with `:cause` instead of defining subclasses to carry it, so callers read the cause with one reader for every backend.
+
+```lisp
+(handler-case (ws:connect "ws://127.0.0.1:1/" :backend backend)
+  (ws-protocol:ws-connection-error (e)
+    (ws-protocol:ws-error-cause e)))   ; the backend's original condition
+```
 
 ## Install / test
 

@@ -1,9 +1,30 @@
 (in-package #:ws-protocol)
 
 (define-condition ws-error (error)
-  ((message :initarg :message :reader ws-error-message :initform nil))
+  ((message :initarg :message :reader ws-error-message :initform nil)
+   ;; 0.5.0 (ws-protocol#26): the backend condition this error translates.
+   (cause :initarg :cause :reader ws-error-cause :initform nil))
+  (:documentation "Root of every ws-protocol condition. MESSAGE is a short
+text; CAUSE (0.5.0) is the original condition a backend translated (an
+io-socket timeout, a usocket or cl+ssl error), or NIL. Backends signal the
+protocol classes with :CAUSE instead of defining a subclass to carry it.")
   (:report (lambda (c s)
              (format s "~@[~A~]" (ws-error-message c)))))
+
+(defmethod print-object :around ((condition ws-error) stream)
+  "Append \" (cause: <cause>)\" to every WS-ERROR report when CAUSE is set and
+the report does not already show it."
+  (let ((cause (ws-error-cause condition)))
+    (if (or *print-escape* (null cause))
+        (call-next-method)
+        (let ((report (with-output-to-string (s) (call-next-method condition s)))
+              (cause-text (ignore-errors (princ-to-string cause))))
+          (write-string report stream)
+          (when (and cause-text
+                     (plusp (length cause-text))
+                     (not (search cause-text report)))
+            (format stream "~:[ ~;~](cause: ~a)" (zerop (length report)) cause-text))
+          condition))))
 
 (define-condition ws-protocol-error (ws-error) ())
 
