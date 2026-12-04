@@ -76,8 +76,27 @@
        (ignore-errors (close ,var)))))
 
 (defun accept (env &key (backend nil) compression)
-  "Accept a WebSocket from Clack ENV."
+  "Accept a WebSocket from Clack ENV → WS-CONNECTION (:connecting).
+   Register handlers with ON, then return (ACCEPT-RESPONSE connection)
+   from the Clack app. UPGRADE does both."
   (ws-protocol:accept (%backend backend) env :compression compression))
+
+(defun upgrade (env &key (backend nil) compression on-connect)
+  "Accept a WebSocket from Clack ENV inside your own Clack app and return
+   the Clack response that starts it.
+
+   ON-CONNECT — function of the WS-CONNECTION, called before the response
+   is returned: register ON handlers there.
+   COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).
+
+   (lambda (env)
+     (if (string= (getf env :path-info) \"/ws\")
+         (ws:upgrade env :on-connect #'session)
+         (static env)))"
+  (let ((connection (accept env :backend backend :compression compression)))
+    (when on-connect
+      (funcall on-connect connection))
+    (accept-response connection)))
 
 (defun make-server (&key (backend nil) host port path ssl-cert ssl-key
                       on-connect (transport :auto) compression)

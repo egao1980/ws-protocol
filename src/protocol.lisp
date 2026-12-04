@@ -76,12 +76,24 @@
    "Accept a WebSocket from a Clack ENV → WS-CONNECTION.
     H1 Upgrade or H2 Extended CONNECT (`extended-connect-request-p`).
     COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).
-    Caller starts the driver (backend-specific).")
+    Return ACCEPT-RESPONSE of the connection from the Clack app to start it.")
   (:method ((backend ws-backend) env &key compression)
     (declare (ignore env compression))
     (error 'unsupported-operation :operation 'accept
            :message (format nil "backend ~A does not implement ACCEPT"
                             (backend-name backend)))))
+
+(defgeneric accept-response (connection)
+  (:documentation
+   "Clack response that finishes the upgrade of CONNECTION (from ACCEPT).
+    Return it from the Clack app that received the request env: the server
+    then writes the handshake and starts reading frames. The backend sets
+    the ready state to :open once the connection is started.
+    Register ON-EVENT handlers before returning it.")
+  (:method ((connection ws-connection))
+    (error 'unsupported-operation :operation 'accept-response
+           :message (format nil "~A does not implement ACCEPT-RESPONSE"
+                            (class-name (class-of connection))))))
 
 (defgeneric make-ws-server (backend &key host port path ssl-cert ssl-key
                                       on-connect transport compression)
