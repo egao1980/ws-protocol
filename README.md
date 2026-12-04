@@ -30,9 +30,13 @@ Local echo demo: `ros -l scripts/demo.lisp` in the backend repo. Recipes: [cl-st
 `ws:make-server` owns its listener. To serve a websocket next to your HTTP routes on one port, call `ws:upgrade` from your Clack app: it accepts the request env, passes the connection to `:on-connect` (register `ws:on` handlers there), and returns the Clack response that starts it. The backend sets the ready state to `:open` when the connection starts.
 
 ```lisp
+(asdf:load-system "ws-backend-websocket-driver")
+(defvar *ws-backend* (ws-backend-websocket-driver:make-websocket-driver-backend))
+
 (defun app (env)
   (if (string= (getf env :path-info) "/ws")
       (ws:upgrade env
+                  :backend *ws-backend*   ; or bind ws:*ws-backend*
                   :on-connect (lambda (conn)
                                 (ws:on conn :message
                                        (lambda (msg) (ws:send conn msg)))))
