@@ -4,7 +4,7 @@ MIT WebSocket protocol for [cl-stack](https://github.com/egao1980/cl-stack) (RFC
 
 Brief: [`docs/capabilities/ws-protocol.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ws-protocol.md) · Tracks `#34` / `#35`.
 
-**0.5.0** — `ws-error` cause slot (see [Error causes](#error-causes-050)). **0.4.2** — `:compression :deflate` (RFC 7692 permessage-deflate negotiation knobs). **0.4.0** — `ws:accept` / `ws:make-server` / `start-ws-server` (H1 Upgrade **or** H2 Extended CONNECT via `:transport :http/2`). `extended-connect-request-p` for Clack env.
+**0.6.0** — `ws:upgrade` / `accept-response`: finish a `ws:accept` inside your own Clack app (see [Mount in your own Clack app](#mount-in-your-own-clack-app-060)). **0.5.0** — `ws-error` cause slot (see [Error causes](#error-causes-050)). **0.4.2** — `:compression :deflate` (RFC 7692 permessage-deflate negotiation knobs). **0.4.0** — `ws:accept` / `ws:make-server` / `start-ws-server` (H1 Upgrade **or** H2 Extended CONNECT via `:transport :http/2`). `extended-connect-request-p` for Clack env.
 
 ## Systems
 
@@ -24,6 +24,22 @@ H1 Upgrade: [`ws-backend-websocket-driver`](https://github.com/egao1980/ws-backe
 ```
 
 Local echo demo: `ros -l scripts/demo.lisp` in the backend repo. Recipes: [cl-stack websocket cookbook](https://github.com/egao1980/cl-stack/blob/main/docs/cookbooks/websocket.md).
+
+## Mount in your own Clack app (0.6.0)
+
+`ws:make-server` owns its listener. To serve a websocket next to your HTTP routes on one port, call `ws:upgrade` from your Clack app: it accepts the request env, passes the connection to `:on-connect` (register `ws:on` handlers there), and returns the Clack response that starts it. The backend sets the ready state to `:open` when the connection starts.
+
+```lisp
+(defun app (env)
+  (if (string= (getf env :path-info) "/ws")
+      (ws:upgrade env
+                  :on-connect (lambda (conn)
+                                (ws:on conn :message
+                                       (lambda (msg) (ws:send conn msg)))))
+      (static env)))
+```
+
+The two steps are also available on their own: `(ws:accept env)` returns the connection, and `(ws:accept-response conn)` (generic `ws-protocol:accept-response`, specialized by backends) returns the Clack response. A connection whose backend lacks it signals `unsupported-operation`.
 
 ## Error causes (0.5.0)
 

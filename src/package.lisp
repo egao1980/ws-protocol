@@ -92,6 +92,7 @@
            #:ws-server-compression
            #:ws-server-impl
            #:accept
+           #:accept-response
            #:make-ws-server
            #:start-ws-server
            #:stop-ws-server)
@@ -110,6 +111,8 @@
            #:on
            #:with-connection
            #:accept
+           #:accept-response
+           #:upgrade
            #:make-server
            #:*ws-backend*
            #:*ws-client*
