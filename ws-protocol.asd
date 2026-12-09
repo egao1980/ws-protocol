@@ -1,7 +1,7 @@
 (defsystem "ws-protocol"
   :version "0.6.0"
   :description "CLOS WebSocket protocol for cl-stack (client + H1/H2 accept + deflate)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("blackbird" "encoding-protocol" "bordeaux-threads" "quri" "uiop")
   :serial t
