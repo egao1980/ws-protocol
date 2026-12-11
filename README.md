@@ -55,6 +55,17 @@ Every `ws-error` has a `cause` slot (`:cause` initarg, `ws-error-cause` reader, 
     (ws-protocol:ws-error-cause e)))   ; the backend's original condition
 ```
 
+## Send on a closed connection (0.7.0)
+
+`ws:send` / `ws:ping` on a connection whose `ready-state` is `:closing` or `:closed` (closed by you or by the peer) signal `ws-connection-closed`, a `ws-connection-error`. Nothing is sent. Readers: `ws-connection-closed-connection`, `ws-connection-closed-operation`. Restart `continue` drops the message (the send returns NIL).
+
+Backends call `(ws-protocol:ensure-connection-open conn 'send-text)` first in `send-text`, `send-binary` and `ping`.
+
+```lisp
+(handler-case (ws:send conn "hi")
+  (ws-protocol:ws-connection-closed () (reconnect)))
+```
+
 ## Install / test
 
 CI: canned [`cl-repository`](https://github.com/egao1980/cl-repository) (`test-system.yml` / `setup-client` + `ci`). Deps from `ghcr.io/egao1980/cl-systems`.

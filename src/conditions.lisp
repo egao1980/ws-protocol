@@ -32,6 +32,22 @@ the report does not already show it."
 
 (define-condition ws-connection-error (ws-error) ())
 
+(define-condition ws-connection-closed (ws-connection-error)
+  ((connection :initarg :connection :reader ws-connection-closed-connection
+               :initform nil)
+   (operation :initarg :operation :reader ws-connection-closed-operation
+              :initform nil))
+  (:documentation "0.7.0 (ws-backend-websocket-driver#24): OPERATION (SEND-TEXT,
+SEND-BINARY, PING) on CONNECTION after it closed, locally or by the peer, or
+a write that failed and closed it (CAUSE set). Nothing was sent. Signalled
+by ENSURE-CONNECTION-OPEN, which offers CONTINUE to drop the message.")
+  (:report (lambda (c s)
+             (format s "WebSocket ~@[~(~A~) ~]on a closed connection~@[ ~A~]~@[ — ~A~]"
+                     (ws-connection-closed-operation c)
+                     (let ((conn (ws-connection-closed-connection c)))
+                       (and conn (ignore-errors (connection-url conn))))
+                     (ws-error-message c)))))
+
 (define-condition ws-timeout-error (ws-error) ())
 
 (define-condition unsupported-operation (ws-protocol-error)
