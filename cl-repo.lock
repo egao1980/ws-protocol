@@ -51,4 +51,4 @@
 ;;; the project files this lock was resolved from
 (:inputs
  (("ws-protocol.asd"
-   "sha256:b83dd961a37106d8ac8c7c735071f9aefdcced9a6dd3d414f7bc1913ea18b77d")))
+   "sha256:688320c30c873680f60c893acb6e0a5e30ed3ab632b2cfa91b91555277a06be4")))

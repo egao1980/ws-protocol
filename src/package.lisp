@@ -95,7 +95,11 @@
            #:accept-response
            #:make-ws-server
            #:start-ws-server
-           #:stop-ws-server)
+           #:stop-ws-server
+           #:ws-connection-closed
+           #:ws-connection-closed-connection
+           #:ws-connection-closed-operation
+           #:ensure-connection-open)
   (:documentation
    "WebSocket client protocol (RFC 6455 + RFC 8441 + RFC 7692 deflate)."))
 

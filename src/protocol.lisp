@@ -39,20 +39,36 @@
                (warn "ws connect-async error (no handler): ~A" e)))))
      :name "ws-protocol-connect-async")))
 
+(defun ensure-connection-open (connection operation)
+  "T when CONNECTION can still send. Once READY-STATE is :CLOSING or :CLOSED,
+signal WS-CONNECTION-CLOSED for OPERATION with a CONTINUE restart that drops
+the message: ENSURE-CONNECTION-OPEN then returns NIL. Backends call it first
+in SEND-TEXT, SEND-BINARY and PING (0.7.0)."
+  (if (member (ready-state connection) '(:closing :closed))
+      (restart-case (error 'ws-connection-closed :connection connection
+                                                 :operation operation)
+        (continue ()
+          :report "Drop the message and go on."
+          nil))
+      t))
+
 (defgeneric send-text (connection text &key)
-  (:documentation "Send TEXT frame. TEXT is a string.")
+  (:documentation "Send TEXT frame. TEXT is a string. On a closed or closing
+connection: WS-CONNECTION-CLOSED (ENSURE-CONNECTION-OPEN), never a silent drop.")
   (:method ((connection ws-connection) text &key)
     (declare (ignore text))
     (error 'unsupported-operation :operation 'send-text)))
 
 (defgeneric send-binary (connection octets &key)
-  (:documentation "Send BINARY frame. OCTETS is a vector of (unsigned-byte 8).")
+  (:documentation "Send BINARY frame. OCTETS is a vector of (unsigned-byte 8).
+On a closed or closing connection: WS-CONNECTION-CLOSED, as SEND-TEXT.")
   (:method ((connection ws-connection) octets &key)
     (declare (ignore octets))
     (error 'unsupported-operation :operation 'send-binary)))
 
 (defgeneric ping (connection &optional payload &key)
-  (:documentation "Send ping; optional PAYLOAD octets.")
+  (:documentation "Send ping; optional PAYLOAD octets. On a closed or closing
+connection: WS-CONNECTION-CLOSED, as SEND-TEXT.")
   (:method ((connection ws-connection) &optional payload &key)
     (declare (ignore payload))
     (error 'unsupported-operation :operation 'ping)))
