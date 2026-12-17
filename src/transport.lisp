@@ -146,7 +146,10 @@
    backends must not inject Upgrade/Connection on H2).
 
    PROTOCOLS → Sec-WebSocket-Protocol (comma-joined) when non-NIL.
-   HEADERS alist is lowercased; :protocol / connection-specific keys dropped."
+   HEADERS alist is lowercased; :protocol / connection-specific keys dropped.
+   A CR, LF or NUL in a value, or a name or subprotocol that is not a token,
+   signals WS-PROTOCOL-ERROR (CHECK-WS-HANDSHAKE-FIELDS, 0.8.0)."
+  (check-ws-handshake-fields headers protocols)
   (let* ((uri* (if (quri:uri-p uri) uri (quri:uri uri)))
          (scheme* (%ws-scheme-for-connect uri* scheme))
          (host (or (quri:uri-host uri*)

@@ -99,7 +99,11 @@
            #:ws-connection-closed
            #:ws-connection-closed-connection
            #:ws-connection-closed-operation
-           #:ensure-connection-open)
+           #:ensure-connection-open
+           #:copy-ws-client
+           #:ws-client-max-message-octets
+           #:ws-client-close-timeout
+           #:check-ws-handshake-fields)
   (:documentation
    "WebSocket client protocol (RFC 6455 + RFC 8441 + RFC 7692 deflate)."))
 

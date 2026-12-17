@@ -7,46 +7,46 @@
       *ws-backend*
       (error 'ws-error :message "*ws-backend* is not bound")))
 
-(defun connect (url &key (backend nil) (client nil clientp)
-                      headers protocols auth proxy (verify t) ca-path
-                      (transport :auto) compression)
+(defun %facade-client (backend client clientp keys)
+  "The client a facade call uses: CLIENT when given; else, with *WS-CLIENT*
+   bound, that client or (when the call named client KEYS) a copy with KEYS
+   on top, so the bound client is not changed; else a new client from KEYS."
+  (let ((client-keys (loop for (k v) on keys by #'cddr
+                           unless (member k '(:backend :client))
+                             collect k and collect v)))
+    (cond
+      (clientp client)
+      ((null *ws-client*) (apply #'make-ws-client backend client-keys))
+      ((null client-keys) *ws-client*)
+      (t (apply #'copy-ws-client *ws-client* client-keys)))))
+
+(defun connect (url &rest keys
+                &key (backend nil) (client nil clientp)
+                  headers protocols auth proxy (verify t) ca-path
+                  transport compression max-message-octets close-timeout)
   "Blocking WebSocket connect → WS-CONNECTION.
 
    TRANSPORT — :auto | :http/1.1 (RFC 6455 Upgrade) | :http/2 (RFC 8441).
-   COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate)."
+   COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).
+   MAX-MESSAGE-OCTETS, CLOSE-TIMEOUT — see MAKE-WS-CLIENT (0.8.0).
+   With *WS-CLIENT* bound, the keys given here go over its settings in a
+   copy (0.8.0); the bound client is not changed."
+  (declare (ignore headers protocols auth proxy verify ca-path compression
+                   max-message-octets close-timeout))
   (let* ((backend (%backend backend))
-         (client (if clientp
-                     client
-                     (or *ws-client*
-                         (make-ws-client backend
-                                         :headers headers
-                                         :protocols protocols
-                                         :transport transport
-                                         :auth auth
-                                         :proxy proxy
-                                         :verify verify
-                                         :ca-path ca-path
-                                         :compression compression)))))
+         (client (%facade-client backend client clientp keys)))
     (ws-protocol:connect backend client url :transport transport)))
 
-(defun connect-async (url &key (backend nil) (client nil clientp)
-                            headers protocols auth proxy (verify t) ca-path
-                            (transport :auto) compression)
-  "Async connect → Blackbird promise of WS-CONNECTION.
+(defun connect-async (url &rest keys
+                      &key (backend nil) (client nil clientp)
+                        headers protocols auth proxy (verify t) ca-path
+                        transport compression max-message-octets close-timeout)
+  "Async connect → Blackbird promise of WS-CONNECTION. Keys as CONNECT.
    Do not call blocking CONNECT on an event-protocol loop thread."
+  (declare (ignore headers protocols auth proxy verify ca-path compression
+                   max-message-octets close-timeout))
   (let* ((backend (%backend backend))
-         (client (if clientp
-                     client
-                     (or *ws-client*
-                         (make-ws-client backend
-                                         :headers headers
-                                         :protocols protocols
-                                         :transport transport
-                                         :auth auth
-                                         :proxy proxy
-                                         :verify verify
-                                         :ca-path ca-path
-                                         :compression compression)))))
+         (client (%facade-client backend client clientp keys)))
     (blackbird:with-promise (resolve reject)
       (ws-protocol:connect-async
        backend client url

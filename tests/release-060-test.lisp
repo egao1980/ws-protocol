@@ -20,7 +20,7 @@
 (defmethod ws-protocol:accept-response ((connection accepted-connection))
   (lambda (responder)
     (declare (ignore responder))
-    (setf (%connection-ready-state connection) :open)))
+    (setf (ready-state connection) :open)))
 
 (deftest accept-response-default-unimplemented
   (let ((conn (make-instance 'ws-connection :url "/ws")))
