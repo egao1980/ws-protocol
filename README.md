@@ -66,6 +66,17 @@ Backends call `(ws-protocol:ensure-connection-open conn 'send-text)` first in `s
   (ws-protocol:ws-connection-closed () (reconnect)))
 ```
 
+## 0.8.0
+
+- **Bound client + keys.** With `*ws-client*` bound, keys given to `ws:connect` / `ws:connect-async` (`:auth`, `:verify`, `:headers`, …) go over its settings in a copy (`copy-ws-client`); the bound client is not changed. Before, they were dropped.
+- **Handshake fields checked.** A header name that is not a token, a CR, LF or NUL in a header value or in the Authorization value, or a subprotocol that is not a token signal `ws-protocol-error` in `make-ws-client`, in `connect` and in `make-http2-websocket-connect-headers`. The report names the header, never the value. Backends that build their own handshake can call `check-ws-handshake-fields`.
+- **Client limits.** `make-ws-client … :max-message-octets N :close-timeout S` (readers `ws-client-max-message-octets`, `ws-client-close-timeout`; also `ws:connect` keys). NIL = the backend's default. Backends read them.
+- **Ready state.** Backends set it with `(setf (ws-protocol:ready-state conn) :open)` (checks the keyword). `(setf %connection-ready-state)` still works for one release.
+
+```lisp
+(ws:connect "wss://h/chat" :max-message-octets (* 1024 1024) :close-timeout 2)
+```
+
 ## Install / test
 
 CI: canned [`cl-repository`](https://github.com/egao1980/cl-repository) (`test-system.yml` / `setup-client` + `ci`). Deps from `ghcr.io/egao1980/cl-systems`.

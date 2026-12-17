@@ -7,16 +7,18 @@
    "Blocking connect → WS-CONNECTION (open after handshake).
 
     TRANSPORT — :auto | :http/1.1 | :http/2 (overrides CLIENT :transport).
-    :BEFORE resolves the transport against BACKEND-WS-TRANSPORTS.")
+    :BEFORE checks CLIENT's handshake fields (CR, LF, NUL refused; 0.8.0)
+    and resolves the transport against BACKEND-WS-TRANSPORTS.")
   (:method :before ((backend ws-backend) client url &key transport)
     (declare (ignore url))
+    (when client (%check-client client))
     (resolve-ws-transport backend client :transport transport)
     (resolve-ws-compression backend client))
   (:method ((backend ws-backend) client url &key transport)
     (declare (ignore client url transport))
     (error 'unsupported-operation :operation 'connect
-           :message (format nil "backend ~A does not implement CONNECT"
-                            (backend-name backend)))))
+                                  :message (format nil "backend ~A does not implement CONNECT"
+                                                   (backend-name backend)))))
 
 (defgeneric connect-async (backend client url &key transport callback error-callback)
   (:documentation
@@ -25,6 +27,7 @@
     Default: BT thread around CONNECT.")
   (:method :before ((backend ws-backend) client url &key transport callback error-callback)
     (declare (ignore url callback error-callback))
+    (when client (%check-client client))
     (resolve-ws-transport backend client :transport transport)
     (resolve-ws-compression backend client))
   (:method ((backend ws-backend) client url &key transport callback error-callback)

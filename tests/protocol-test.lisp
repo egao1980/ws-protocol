@@ -37,7 +37,7 @@
 
 (defmethod ws-protocol:close-connection ((connection mock-connection) &key code reason)
   (declare (ignore code reason))
-  (setf (ws-protocol:%connection-ready-state connection) :closed)
+  (setf (ws-protocol:ready-state connection) :closed)
   t)
 
 (defmethod ws-protocol:on-event ((connection mock-connection) event handler)
