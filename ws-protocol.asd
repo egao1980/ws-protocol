@@ -18,7 +18,7 @@
   :in-order-to ((test-op (test-op "ws-protocol/tests"))))
 
 (defsystem "ws-protocol/tests"
-  :depends-on ("ws-protocol" "rove")
+  :depends-on ("ws-protocol" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2"))
   :pathname "tests"
   :serial t
   :components ((:file "package")
