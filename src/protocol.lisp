@@ -90,17 +90,39 @@ connection: WS-CONNECTION-CLOSED, as SEND-TEXT.")
     (declare (ignore event handler))
     (error 'unsupported-operation :operation 'on-event)))
 
-(defgeneric accept (backend env &key compression)
+(defun env-sec-websocket-protocol (env)
+  "0.9.0: Sec-WebSocket-Protocol from a Clack ENV plist: the subprotocols the
+   client offers, as the header's text, or NIL."
+  (or (getf env :sec-websocket-protocol)
+      (header-map-get-ci (getf env :headers) "sec-websocket-protocol")))
+
+(defun select-ws-protocol (offered supported)
+  "0.9.0: the subprotocol a server answers with, or NIL for none: the first
+   of SUPPORTED (strings, the server's order of preference) that the client
+   offered. OFFERED is the Sec-WebSocket-Protocol text (comma-separated) or
+   a list of strings. Names compare case-sensitively (RFC 6455 4.2.2)."
+  (let ((offer (if (stringp offered)
+                   (loop for part in (uiop:split-string offered :separator ",")
+                         for name = (string-trim '(#\Space #\Tab) part)
+                         unless (string= name "") collect name)
+                   offered)))
+    (find-if (lambda (name) (member name offer :test #'string=)) supported)))
+
+(defgeneric accept (backend env &key compression &allow-other-keys)
   (:documentation
    "Accept a WebSocket from a Clack ENV → WS-CONNECTION.
     H1 Upgrade or H2 Extended CONNECT (`extended-connect-request-p`).
     COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).
+    PROTOCOLS (0.9.0) — the subprotocols the server speaks, in its order of
+    preference: the backend answers with SELECT-WS-PROTOCOL of the client's
+    offer and sets CONNECTION-PROTOCOL. A method that does not name the key
+    selects none.
     Return ACCEPT-RESPONSE of the connection from the Clack app to start it.")
   (:method ((backend ws-backend) env &key compression)
     (declare (ignore env compression))
     (error 'unsupported-operation :operation 'accept
-           :message (format nil "backend ~A does not implement ACCEPT"
-                            (backend-name backend)))))
+                                  :message (format nil "backend ~A does not implement ACCEPT"
+                                                   (backend-name backend)))))
 
 (defgeneric accept-response (connection)
   (:documentation
@@ -115,19 +137,23 @@ connection: WS-CONNECTION-CLOSED, as SEND-TEXT.")
                             (class-name (class-of connection))))))
 
 (defgeneric make-ws-server (backend &key host port path ssl-cert ssl-key
-                                      on-connect transport compression)
+                                      on-connect transport compression
+                            &allow-other-keys)
   (:documentation
    "Return a stopped WS-SERVER ready to START-WS-SERVER.
     TRANSPORT — :auto | :http/1.1 (RFC 6455 Upgrade) | :http/2 (RFC 8441).
     :http/2 requires :ssl-cert / :ssl-key.
-    COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).")
+    COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).
+    PROTOCOLS (0.9.0) — the subprotocols the server speaks, as for ACCEPT;
+    WS-SERVER-PROTOCOLS of the server. A method that does not name the key
+    selects none.")
   (:method ((backend ws-backend) &key host port path ssl-cert ssl-key
                                    on-connect transport compression)
     (declare (ignore host port path ssl-cert ssl-key on-connect transport
                      compression))
     (error 'unsupported-operation :operation 'make-ws-server
-           :message (format nil "backend ~A does not implement MAKE-WS-SERVER"
-                            (backend-name backend)))))
+                                  :message (format nil "backend ~A does not implement MAKE-WS-SERVER"
+                                                   (backend-name backend)))))
 
 (defgeneric start-ws-server (server &key background)
   (:documentation "Bind/listen. BACKGROUND T → return immediately.")

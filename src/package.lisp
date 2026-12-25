@@ -103,7 +103,11 @@
            #:copy-ws-client
            #:ws-client-max-message-octets
            #:ws-client-close-timeout
-           #:check-ws-handshake-fields)
+           #:check-ws-handshake-fields
+           #:connection-protocol
+           #:select-ws-protocol
+           #:env-sec-websocket-protocol
+           #:ws-server-protocols)
   (:documentation
    "WebSocket client protocol (RFC 6455 + RFC 8441 + RFC 7692 deflate)."))
 
@@ -128,4 +132,5 @@
            #:message-type
            #:message-data
            #:connection-ready-state
-           #:ready-state))
+           #:ready-state
+           #:connection-protocol))

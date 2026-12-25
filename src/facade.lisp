@@ -75,34 +75,46 @@
      (unwind-protect (progn ,@body)
        (ignore-errors (close ,var)))))
 
-(defun accept (env &key (backend nil) compression)
+(defun accept (env &key (backend nil) compression protocols)
   "Accept a WebSocket from Clack ENV → WS-CONNECTION (:connecting).
    Register handlers with ON, then return (ACCEPT-RESPONSE connection)
-   from the Clack app. UPGRADE does both."
-  (ws-protocol:accept (%backend backend) env :compression compression))
+   from the Clack app. UPGRADE does both.
+   PROTOCOLS (0.9.0) — the subprotocols this server speaks, in its order of
+   preference; CONNECTION-PROTOCOL of the result is the selected one."
+  (check-ws-handshake-fields nil protocols)
+  (ws-protocol:accept (%backend backend) env
+                      :compression compression :protocols protocols))
 
-(defun upgrade (env &key (backend nil) compression on-connect)
+(defun upgrade (env &key (backend nil) compression protocols on-connect)
   "Accept a WebSocket from Clack ENV inside your own Clack app and return
    the Clack response that starts it.
 
    ON-CONNECT — function of the WS-CONNECTION, called before the response
    is returned: register ON handlers there.
    COMPRESSION — NIL | :deflate (RFC 7692 permessage-deflate).
+   PROTOCOLS (0.9.0) — the subprotocols this server speaks, in its order of
+   preference. The first one the client offered is selected, named in the
+   answer and is CONNECTION-PROTOCOL of the connection; none in common:
+   the answer names none.
 
    (lambda (env)
      (if (string= (getf env :path-info) \"/ws\")
          (ws:upgrade env :on-connect #'session)
          (static env)))"
-  (let ((connection (accept env :backend backend :compression compression)))
+  (let ((connection (accept env :backend backend :compression compression
+                                :protocols protocols)))
     (when on-connect
       (funcall on-connect connection))
     (accept-response connection)))
 
 (defun make-server (&key (backend nil) host port path ssl-cert ssl-key
-                      on-connect (transport :auto) compression)
+                      on-connect (transport :auto) compression protocols)
+  "A stopped WS-SERVER of BACKEND. PROTOCOLS (0.9.0) as for UPGRADE."
+  (check-ws-handshake-fields nil protocols)
   (ws-protocol:make-ws-server (%backend backend)
                               :host host :port port :path path
                               :ssl-cert ssl-cert :ssl-key ssl-key
                               :on-connect on-connect
                               :transport transport
-                              :compression compression))
+                              :compression compression
+                              :protocols protocols))

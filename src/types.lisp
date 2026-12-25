@@ -73,7 +73,11 @@
 (defclass ws-connection ()
   ((url :initarg :url :reader connection-url)
    (ready-state :initarg :ready-state :accessor %connection-ready-state
-                :initform :connecting)))
+                :initform :connecting)
+   (protocol :initarg :protocol :accessor connection-protocol :initform nil
+             :documentation "0.9.0: the subprotocol the handshake selected, a
+                             string, or NIL when it selected none. Backends
+                             set it on both sides.")))
 
 (defun ws-connection-p (x) (typep x 'ws-connection))
 
@@ -125,6 +129,9 @@
    (on-connect :initarg :on-connect :accessor ws-server-on-connect :initform nil)
    (compression :initarg :compression :accessor ws-server-compression :initform nil
                 :documentation "NIL | :deflate (RFC 7692 permessage-deflate).")
+   (protocols :initarg :protocols :reader ws-server-protocols :initform nil
+              :documentation "0.9.0: the subprotocols the server speaks, in its
+                              order of preference.")
    (impl :initform nil :accessor ws-server-impl))
   (:documentation
    "WebSocket listener. H1 Upgrade or H2 Extended CONNECT.

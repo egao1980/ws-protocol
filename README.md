@@ -77,6 +77,21 @@ Backends call `(ws-protocol:ensure-connection-open conn 'send-text)` first in `s
 (ws:connect "wss://h/chat" :max-message-octets (* 1024 1024) :close-timeout 2)
 ```
 
+## Subprotocols on the server (0.9.0)
+
+`ws:accept`, `ws:upgrade` and `ws:make-server` take `:protocols`, the subprotocols the server speaks, in its order of preference. The first of them the client offered is selected (`select-ws-protocol`), named in the answer's `Sec-WebSocket-Protocol` and returned by `connection-protocol`, on the server's connection and on the client's. None in common, or no `:protocols`: the answer names none and `connection-protocol` is NIL. A browser that offered subprotocols fails a connection whose answer names none, so a server for a page that calls `new WebSocket(url, ["x"])` has to select.
+
+```lisp
+(ws:upgrade env :protocols '("ui-wire.1")
+                :on-connect (lambda (conn) (ws:connection-protocol conn))) ; "ui-wire.1" or NIL
+```
+
+- `(select-ws-protocol offered supported)`: the server's first that the client offered; `offered` is the header text or a list. Case-sensitive.
+- `(env-sec-websocket-protocol env)`: the offer of a Clack env.
+- `ws-server-protocols`: the list of a `ws-server`.
+- The list is checked as a client's is (`check-ws-handshake-fields`): each name an RFC 9110 token.
+- `accept` and `make-ws-server` take other keys (`&allow-other-keys`): a backend method written for 0.8.0 still loads, and selects none.
+
 ## Install / test
 
 CI: canned [`cl-repository`](https://github.com/egao1980/cl-repository) (`test-system.yml` / `setup-client` + `ci`). Deps from `ghcr.io/egao1980/cl-systems`.
