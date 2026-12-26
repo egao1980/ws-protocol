@@ -1,5 +1,5 @@
 (defsystem "ws-protocol"
-  :version "0.9.0"
+  :version "0.9.1"
   :description "CLOS WebSocket protocol for cl-stack (client + H1/H2 accept + deflate)"
   :author "Nikolai Matiushev"
   :license "MIT"
