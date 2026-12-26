@@ -29,17 +29,21 @@
     (ok (null (assoc "connection" hdrs :test #'string-equal)))))
 
 (deftest extended-connect-request-p-from-env
-  (let ((headers (make-hash-table :test 'equal)))
-    (setf (gethash "protocol" headers) "websocket")
-    (ok (extended-connect-request-p
-         (list :request-method :connect :headers headers)))
-    (ok (extended-connect-request-p
-         (list :request-method "CONNECT" :protocol "websocket")))
-    (ng (extended-connect-request-p
-         (list :request-method :get :protocol "websocket")))
-    (ok (equal "websocket"
-               (extended-connect-protocol
-                (list :headers headers))))))
+  (ok (extended-connect-request-p
+       (list :request-method "CONNECT" :protocol "websocket")))
+  (ng (extended-connect-request-p
+       (list :request-method :get :protocol "websocket")))
+  (ok (equal "websocket" (extended-connect-protocol (list :protocol "websocket")))))
+
+(deftest protocol-header-is-no-extended-connect
+  ;; #38: a client field cannot stand for the :protocol pseudo-header.
+  (dolist (name '("protocol" ":protocol"))
+    (let ((headers (make-hash-table :test 'equal)))
+      (setf (gethash name headers) "websocket")
+      (let ((env (list :request-method :connect :headers headers)))
+        (ok (null (extended-connect-protocol env)) name)
+        (ok (not (extended-connect-request-p env)) name)
+        (ok (extended-connect-request-p (list* :protocol "websocket" env)) name)))))
 
 (deftest normalize-ws-compression
   (ok (null (normalize-ws-compression nil)))

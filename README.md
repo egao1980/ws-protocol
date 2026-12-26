@@ -92,6 +92,10 @@ Backends call `(ws-protocol:ensure-connection-open conn 'send-text)` first in `s
 - The list is checked as a client's is (`check-ws-handshake-fields`): each name an RFC 9110 token.
 - `accept` and `make-ws-server` take other keys (`&allow-other-keys`): a backend method written for 0.8.0 still loads, and selects none.
 
+## 0.9.1
+
+- `extended-connect-protocol` and `extended-connect-request-p` read the env's `:protocol` only. A client header named `protocol` no longer makes a plain `CONNECT` an Extended CONNECT (#38). On HTTP/2 this needs http-server-backend-http2 0.11.0 or later.
+
 ## Install / test
 
 CI: canned [`cl-repository`](https://github.com/egao1980/cl-repository) (`test-system.yml` / `setup-client` + `ci`). Deps from `ghcr.io/egao1980/cl-systems`.

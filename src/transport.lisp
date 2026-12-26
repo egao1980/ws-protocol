@@ -187,10 +187,9 @@
         (gethash (string-upcase name) headers))))
 
 (defun extended-connect-protocol (env)
-  "RFC 8441 :protocol from a Clack ENV plist."
-  (or (getf env :protocol)
-      (header-map-get (getf env :headers) "protocol")
-      (header-map-get (getf env :headers) ":protocol")))
+  "RFC 8441 :protocol from a Clack ENV plist.  Only the env's :PROTOCOL: a
+field in :HEADERS named protocol is the client's own (#38)."
+  (getf env :protocol))
 
 (defun extended-connect-request-p (env)
   "True when ENV is Extended CONNECT WebSocket (RFC 8441)."
