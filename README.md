@@ -96,6 +96,16 @@ Backends call `(ws-protocol:ensure-connection-open conn 'send-text)` first in `s
 
 - `extended-connect-protocol` and `extended-connect-request-p` read the env's `:protocol` only. A client header named `protocol` no longer makes a plain `CONNECT` an Extended CONNECT (#38). On HTTP/2 this needs http-server-backend-http2 0.11.0 or later.
 
+## A refused handshake (0.10.0)
+
+`ws-handshake-error` keeps the server's answer: `ws-handshake-error-status` is the HTTP status (an integer) and `ws-handshake-error-answer` the text of the body, both NIL when the server gave none or the backend does not know ([#40](https://github.com/egao1980/ws-protocol/issues/40)). Backends pass `:status` and `:answer` and bound the text. The report shows the status, never the answer: that is whatever the server wrote, so clean it before you show it.
+
+```lisp
+(handler-case (ws:connect "ws://127.0.0.1:8080/wire")
+  (ws-protocol:ws-handshake-error (e)
+    (ws-protocol:ws-handshake-error-status e)))   ; 403
+```
+
 ## Install / test
 
 CI: canned [`cl-repository`](https://github.com/egao1980/cl-repository) (`test-system.yml` / `setup-client` + `ci`). Deps from `ghcr.io/egao1980/cl-systems`.

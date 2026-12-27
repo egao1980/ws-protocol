@@ -1,5 +1,5 @@
 (defsystem "ws-protocol"
-  :version "0.9.1"
+  :version "0.10.0"
   :description "CLOS WebSocket protocol for cl-stack (client + H1/H2 accept + deflate)"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -28,7 +28,8 @@
                (:file "release-060-test")
                (:file "release-070-test")
                (:file "release-080-test")
-               (:file "release-090-test"))
+               (:file "release-090-test")
+               (:file "release-0100-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))
