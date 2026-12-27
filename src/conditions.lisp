@@ -28,7 +28,22 @@ the report does not already show it."
 
 (define-condition ws-protocol-error (ws-error) ())
 
-(define-condition ws-handshake-error (ws-error) ())
+(define-condition ws-handshake-error (ws-error)
+  ((status :initarg :status :reader ws-handshake-error-status :initform nil
+           :type (or null integer))
+   (answer :initarg :answer :reader ws-handshake-error-answer :initform nil
+           :type (or null string)))
+  (:documentation "The opening handshake failed. STATUS and ANSWER (0.10.0, #40) are
+the HTTP status and the text a server refused it with, NIL when it gave none or the
+backend does not know. ANSWER is the server's own text, bounded by the backend and
+otherwise unchecked, so the report leaves it out: clean it before you show it.")
+  (:report (lambda (c s)
+             (let ((message (ws-error-message c))
+                   (status (ws-handshake-error-status c)))
+               (cond ((and message status) (format s "~A (status ~D)" message status))
+                     (message (format s "~A" message))
+                     (status (format s "the server answered the handshake with ~D"
+                                     status)))))))
 
 (define-condition ws-connection-error (ws-error) ())
 

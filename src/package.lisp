@@ -107,7 +107,9 @@
            #:connection-protocol
            #:select-ws-protocol
            #:env-sec-websocket-protocol
-           #:ws-server-protocols)
+           #:ws-server-protocols
+           #:ws-handshake-error-status
+           #:ws-handshake-error-answer)
   (:documentation
    "WebSocket client protocol (RFC 6455 + RFC 8441 + RFC 7692 deflate)."))
 
